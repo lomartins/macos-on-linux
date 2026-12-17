@@ -1,0 +1,3 @@
+guest,version,milestone,elapsed_upper_bound_seconds,vcpu,ram_gib,amd_patch_applied,gpu_acceleration
+macOS Ventura,13.6,Recovery,79,4,4,false,false
+macOS Sonoma,14,Recovery,74,4,4,false,false

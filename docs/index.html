@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="O que um teste chegou a observar no Recovery e como usar um Mac compatível para compilar e rodar um app Kotlin Multiplatform para iOS, trabalhando no Linux.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f7f4ec">
+  <title>macOS no Linux | Recovery, Kotlin e iOS</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23202b27'/%3E%3Cpath d='m6 9 7 7-7 7m11 0h9' fill='none' stroke='%23c8eaa6' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="site.css">
+  <script src="copy.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topbar" id="topo">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#topo"><span aria-hidden="true">&gt;_</span> macOS / Linux</a>
+      <nav aria-label="Seções">
+        <a href="#evidencia">Evidência</a>
+        <a href="#linux">Tutorial</a>
+        <a href="#fontes">Fontes</a>
+      </nav>
+    </div>
+  </header>
+  <main id="conteudo" tabindex="-1">
+    <section class="shell hero" aria-labelledby="titulo">
+      <div class="hero-copy">
+        <p class="eyebrow">NOTAS TÉCNICAS <span aria-hidden="true">/</span> KOTLIN MULTIPLATFORM</p>
+        <h1 id="titulo">macOS no Linux<span class="period">.</span></h1>
+        <p class="hero-lead">Um teste chegou ao Recovery. Para desenvolver para iOS, mantenha o trabalho no Linux e use um Mac compatível para o build e o Simulator.</p>
+        <div class="hero-actions">
+          <a class="button" href="#linux">Ir para o tutorial <span aria-hidden="true">↓</span></a>
+          <a class="button-alt" href="#evidencia">Ver o que foi medido</a>
+        </div>
+      </div>
+      <figure class="flow" aria-labelledby="fluxo">
+        <figcaption id="fluxo"><span aria-hidden="true">◎</span> Fluxo recomendado</figcaption>
+        <div class="flow-node"><span class="node-index" aria-hidden="true">01</span><div><strong>Linux</strong><p>Código compartilhado · testes JVM · Android</p></div></div>
+        <p class="flow-bridge"><span aria-hidden="true">↓</span> Mesma revisão via Git <b>·</b> SSH para o terminal</p>
+        <div class="flow-node"><span class="node-index" aria-hidden="true">02</span><div><strong>Mac compatível</strong><p>Kotlin/Native · Xcode · iOS Simulator</p></div></div>
+        <p class="flow-note">Compartilhamento de Tela para ver a interface no Mac.</p>
+      </figure>
+    </section>
+
+    <div class="shell guide">
+      <aside class="outline">
+        <nav aria-labelledby="indice">
+          <p class="eyebrow" id="indice">NESTA PÁGINA</p>
+          <ol>
+            <li><a href="#evidencia"><span aria-hidden="true">01</span> O que foi medido</a></li>
+            <li><a href="#linux"><span aria-hidden="true">02</span> Validar no Linux</a></li>
+            <li><a href="#mac"><span aria-hidden="true">03</span> Preparar o Mac</a></li>
+            <li><a href="#ios"><span aria-hidden="true">04</span> Rodar no Simulator</a></li>
+            <li><a href="#fontes"><span aria-hidden="true">05</span> Referências</a></li>
+          </ol>
+        </nav>
+      </aside>
+      <div class="chapters">
+        <section class="chapter" aria-labelledby="evidencia">
+          <p class="eyebrow">01 / EXPERIMENTO</p>
+          <h2 id="evidencia">O que foi medido</h2>
+          <p>Em um host Linux com AMD, duas VMs QEMU/KVM chegaram ao Recovery. O tempo vai do lançamento até a primeira checagem que já mostrava o Recovery. São <strong>limites superiores</strong>, não um benchmark nem uma comparação de desempenho.</p>
+          <table>
+            <caption>Primeira observação do Recovery por versão</caption>
+            <thead><tr><th scope="col">Sistema convidado</th><th scope="col">Até o Recovery</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">macOS Ventura 13.6</th><td>até <strong>79 s</strong></td></tr>
+              <tr><th scope="row">macOS Sonoma 14</th><td>até <strong>74 s</strong></td></tr>
+            </tbody>
+          </table>
+          <p class="table-note">4 vCPU e 4 GiB por VM · nenhum patch AMD aplicado · sem aceleração de GPU</p>
+          <p><a href="recovery.csv" download>Baixar as medições em CSV</a></p>
+          <p class="scope"><strong>Recovery não é um desktop instalado.</strong> O Ventura chegou à tela do contrato da Apple (SLA), sem aceite. Nenhuma das VMs validou instalação completa, Xcode, build KMP ou iOS Simulator.</p>
+          <p>No experimento, as interfaces ficaram no loopback do host: VNC sem encaminhamento SSH no Ventura; SPICE e encaminhamento SSH local no Sonoma, sem compartilhar a pasta pessoal. É um registro histórico, não um guia para montar a VM.</p>
+          <p>As licenças de <a href="https://www.apple.com/legal/sla/docs/macOSVentura.pdf">Ventura (PDF)</a> e <a href="https://www.apple.com/legal/sla/docs/macOSSonoma.pdf">Sonoma (PDF)</a> se destinam a sistemas da marca Apple e impõem condições à virtualização. Consulte o contrato aplicável. Este guia não ensina instalação em hardware de outra marca nem oferece imagens ou métodos para contornar a licença.</p>
+        </section>
+
+        <section class="chapter" aria-labelledby="linux">
+          <p class="eyebrow">02 / TUTORIAL · LINUX</p>
+          <h2 id="linux">Valide o código compartilhado e o Android</h2>
+          <p class="scope"><strong>Os comandos são exemplos de validação.</strong> Não são resultados do experimento. O build no Mac e a execução no Simulator não foram feitos para este guia.</p>
+          <p>Configure um JDK compatível com o Gradle e o AGP do projeto e o SDK Android exigido pelo <code>compileSdk</code>. No assistente Gradle do <a href="https://kotlinlang.org/docs/multiplatform/multiplatform-create-first-app.html">Kotlin Multiplatform</a>, crie um app Android + iOS sem compartilhar a interface no iOS. Use o mesmo commit nos dois sistemas.</p>
+          <p>Os exemplos usam <code>androidApp</code>, <code>sharedLogic</code> e <code>iosApp</code>. Deixe a lógica portátil em <code>commonMain</code> e um teste real em <code>commonTest</code>. Se o projeto só tiver Android e iOS, adicione o alvo <code>jvm()</code> ao módulo compartilhado e a dependência <code>kotlin("test")</code> em <code>commonTest</code>.</p>
+          <div class="command">
+            <div class="command-bar"><p>Terminal · Linux</p><button type="button" data-copy="cmd-linux" aria-label="Copiar comandos de testes no Linux" hidden>Copiar</button></div>
+            <pre><code id="cmd-linux">git rev-parse HEAD
+./gradlew --version
+./gradlew :sharedLogic:tasks --all :androidApp:tasks --all
+./gradlew :sharedLogic:jvmTest :androidApp:testDebugUnitTest :androidApp:assembleDebug</code></pre>
+            <p class="copy-status" role="status"></p>
+          </div>
+          <p><strong>O que conferir:</strong> o relatório de JVM deve mostrar testes executados, não <code>NO-SOURCE</code>. O Android deve gerar o APK de debug em <code>androidApp/build/outputs/apk/</code> e executar pelo menos um teste local do app. Ajuste os nomes conforme o resultado de <code>tasks --all</code>. <a href="https://developer.android.com/studio/test/command-line">Testes instrumentados no Android</a> exigem dispositivo ou emulador e são uma checagem separada.</p>
+        </section>
+
+        <section class="chapter" aria-labelledby="mac">
+          <p class="eyebrow">03 / TUTORIAL · CONEXÃO</p>
+          <h2 id="mac">Prepare um Mac compatível</h2>
+          <p>No Mac, em <strong>Ajustes do Sistema → Geral → Compartilhamento</strong>, habilite <a href="https://support.apple.com/guide/mac-help/allow-a-remote-computer-to-access-your-mac-mchlp1066/mac">Login Remoto</a> só para a conta de desenvolvimento. Confira a chave de host do SSH por um canal confiável. Troque o usuário e host fictícios pelos seus.</p>
+          <div class="command">
+            <div class="command-bar"><p>Terminal · Linux</p><button type="button" data-copy="cmd-ssh" aria-label="Copiar comando de acesso SSH" hidden>Copiar</button></div>
+            <pre><code id="cmd-ssh">ssh developer@mac.example.com</code></pre>
+            <p class="copy-status" role="status"></p>
+          </div>
+          <p>Para ver a interface, ative <a href="https://support.apple.com/guide/mac-help/turn-screen-sharing-on-or-off-mh11848/mac">Compartilhamento de Tela</a> para usuários autorizados, em uma rede confiável ou VPN privada. Use um cliente VNC compatível. Se precisar da opção de senha VNC, habilite-a só se permitido e use o túnel SSH. Deixe o túnel aberto em outro terminal e conecte o cliente ao host <code>localhost</code>, porta <code>15900</code>. Não exponha VNC ou SSH diretamente à internet.</p>
+          <div class="command">
+            <div class="command-bar"><p>Terminal · Linux · Túnel opcional</p><button type="button" data-copy="cmd-vnc" aria-label="Copiar comando do túnel de tela" hidden>Copiar</button></div>
+            <pre><code id="cmd-vnc">ssh -N -o ExitOnForwardFailure=yes \
+  -L localhost:15900:localhost:5900 developer@mac.example.com</code></pre>
+            <p class="copy-status" role="status"></p>
+          </div>
+          <p>Instale o <strong>Xcode completo</strong>, não só o pacote Command Line Tools. Confira a <a href="https://developer.apple.com/xcode/system-requirements">matriz da Apple</a> e a <a href="https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html">compatibilidade do Kotlin</a>. Abra o Xcode para concluir a configuração inicial e instale suporte ao iOS e um <a href="https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components">runtime de Simulator</a> em <strong>Xcode → Settings → Components</strong>. Se a lista não mostrar um dispositivo iOS disponível, crie um no Xcode.</p>
+          <div class="command">
+            <div class="command-bar"><p>Terminal · Mac (pode ser por SSH)</p><button type="button" data-copy="cmd-xcode" aria-label="Copiar comandos de verificação do Xcode" hidden>Copiar</button></div>
+            <pre><code id="cmd-xcode">sw_vers
+uname -m
+java -version
+xcode-select -p
+xcodebuild -version
+xcrun simctl list runtimes
+xcrun simctl list devices available</code></pre>
+            <p class="copy-status" role="status"></p>
+          </div>
+        </section>
+
+        <section class="chapter" aria-labelledby="ios">
+          <p class="eyebrow">04 / TUTORIAL · iOS</p>
+          <h2 id="ios">Compile e rode no Simulator</h2>
+          <p>O exemplo usa Apple silicon. <code>iosSimulatorArm64()</code> é o alvo do Simulator; <code>iosArm64()</code> é para iPhone físico. Só considere <code>iosX64()</code> para um Simulator Intel que ainda seja compatível com seu Xcode e runtime. O app iOS deve incluir o framework Kotlin/Native, por exemplo, com a <a href="https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html">integração direta do Gradle com o Xcode</a>.</p>
+          <p>Na raiz do projeto KMP no Mac, descubra o esquema e destinos disponíveis. Ajuste nomes conforme seu projeto. Para um workspace, use <code>-workspace</code> e o caminho do <code>.xcworkspace</code> no lugar de <code>-project</code> e do caminho do <code>.xcodeproj</code>.</p>
+          <div class="command">
+            <div class="command-bar"><p>Terminal · Mac · Esquema e destinos</p><button type="button" data-copy="cmd-scheme" aria-label="Copiar comandos de esquema e destinos" hidden>Copiar</button></div>
+            <pre><code id="cmd-scheme">git rev-parse HEAD
+xcodebuild -list -project iosApp/iosApp.xcodeproj
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -showdestinations</code></pre>
+            <p class="copy-status" role="status"></p>
+          </div>
+          <p>Substitua <code>REPLACE_WITH_SIMULATOR_UDID</code> pelo UDID de um Simulator disponível nesse esquema. Ajuste <code>APP_PATH</code> se o nome do produto for diferente. O <a href="https://developer.apple.com/documentation/xcode/interacting-with-devices-using-the-command-line"><code>simctl</code></a> inicia o Simulator se necessário, instala o app e solicita a abertura.</p>
+          <div class="command">
+            <div class="command-bar"><p>Terminal · Mac · Build, instalação e abertura</p><button type="button" data-copy="cmd-ios" aria-label="Copiar comandos de build, instalação e abertura" hidden>Copiar</button></div>
+            <pre><code id="cmd-ios">(
+  set -eu
+  SIM_UDID='REPLACE_WITH_SIMULATOR_UDID'
+  BUILD_DIR=$(mktemp -d)
+  printf 'Derived data: %s\n' "$BUILD_DIR"
+  xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
+    -configuration Debug -destination "platform=iOS Simulator,id=$SIM_UDID" \
+    -derivedDataPath "$BUILD_DIR" build
+  APP_PATH="$BUILD_DIR/Build/Products/Debug-iphonesimulator/iosApp.app"
+  test -d "$APP_PATH"
+  BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP_PATH/Info.plist")
+  xcrun simctl bootstatus "$SIM_UDID" -b
+  xcrun simctl install "$SIM_UDID" "$APP_PATH"
+  xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+)</code></pre>
+            <p class="copy-status" role="status"></p>
+          </div>
+          <p><strong>O que conferir:</strong> o build gera um <code>.app</code> para Simulator e a instalação sai com código zero. O <code>launch</code> informa o identificador do app e um PID; veja no Simulator se o app abriu e mostrou a alteração no código compartilhado. Isso não valida assinatura, instalação em iPhone físico nem distribuição.</p>
+        </section>
+
+        <section class="chapter references" aria-labelledby="fontes">
+          <p class="eyebrow">05 / LEITURA</p>
+          <h2 id="fontes">Referências</h2>
+          <ul>
+            <li>JetBrains: <a href="https://kotlinlang.org/docs/multiplatform/multiplatform-create-first-app.html">primeiro app com interface nativa</a>, <a href="https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html">compatibilidade do Kotlin Multiplatform</a> e <a href="https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html">integração com Xcode</a>.</li>
+            <li>Apple: <a href="https://developer.apple.com/xcode/system-requirements">requisitos do Xcode</a>, <a href="https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components">instalação de runtimes</a>, <a href="https://developer.apple.com/documentation/xcode/interacting-with-devices-using-the-command-line">dispositivos pela linha de comando</a> e <a href="https://www.apple.com/legal/sla/">contratos de licença</a>.</li>
+            <li>Android Developers: <a href="https://developer.android.com/studio/test/command-line">testes pela linha de comando</a>.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="footer">
+    <div class="shell footer-inner"><p>macOS / Linux <span aria-hidden="true">·</span> Notas técnicas</p><a href="#topo">Voltar ao topo ↑</a></div>
+  </footer>
+</body>
+</html>
