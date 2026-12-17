@@ -1,0 +1,44 @@
+name: KMP iOS Simulator
+
+on:
+  push:
+    branches: [experiment/kmp-ios-simulator]
+    paths:
+      - .github/workflows/kmp-ios-simulator.yml
+      - experiments/kmp-ios/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kmp-ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Build, install, launch and test
+    runs-on: macos-15
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: experiments/kmp-ios
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Run shared and Simulator checks
+        run: |
+          export JAVA_HOME="${JAVA_HOME_17_arm64:?JDK 17 is missing}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash simulator.sh "$RUNNER_TEMP/pulse-evidence"
+      - name: Record evidence without artifact storage
+        run: |
+          cd "$RUNNER_TEMP/pulse-evidence"
+          tee -a "$GITHUB_STEP_SUMMARY" < run.txt
+          printf 'PULSE_PNG_SHA256 %s\n' "$(shasum -a 256 pulse.png | cut -d ' ' -f 1)"
+          # Only the original Simulator PNG is encoded, not raw logs or app data.
+          base64 -i pulse.png -b 120 | awk '{ print "PULSE_PNG " $0 }'
